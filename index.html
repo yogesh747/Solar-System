@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Solar System Interactive</title>
+<title>Solar System Popup</title>
 
 <style>
 body{
@@ -22,16 +22,20 @@ padding:10px;
 border-radius:10px;
 }
 
-#planetInfo{
-position:absolute;
-bottom:20px;
-left:20px;
+/* 🌟 POPUP STYLE */
+#popup{
+position:fixed;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+background:rgba(0,0,0,0.9);
 color:white;
-background:rgba(0,0,0,0.7);
-padding:12px;
-border-radius:10px;
-max-width:260px;
-font-size:14px;
+padding:20px;
+border-radius:12px;
+width:300px;
+display:none;
+z-index:1000;
+box-shadow:0 0 20px rgba(255,255,255,0.3);
 }
 </style>
 </head>
@@ -43,7 +47,20 @@ Speed
 <input type="range" id="slider" min="1" max="200" value="20">
 </div>
 
-<div id="planetInfo">Click a planet</div>
+<!-- 🌟 POPUP -->
+<div id="popup">
+<h2 id="popupTitle"></h2>
+<p id="popupText"></p>
+<button onclick="closePopup()" style="
+margin-top:10px;
+padding:6px 12px;
+border:none;
+background:red;
+color:white;
+border-radius:5px;
+cursor:pointer;
+">Close</button>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128/examples/js/controls/OrbitControls.js"></script>
@@ -80,13 +97,12 @@ starArray[i]=(Math.random()-0.5)*5000;
 starGeo.setAttribute('position', new THREE.BufferAttribute(starArray,3));
 scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff})));
 
-// texture loader
+// textures
 const loader = new THREE.TextureLoader();
 function loadTex(name){
 return loader.load("textures/" + name);
 }
 
-// textures
 const textures = {
 sun: loadTex("sun.jpg"),
 mercury: loadTex("mercury.jpg"),
@@ -124,39 +140,38 @@ scene.add(pivot);
 mesh.position.x = distance;
 pivot.add(mesh);
 
-// store info
 mesh.userData = { name, info };
 
 planets.push({mesh,pivot,speed});
 return mesh;
 }
 
-// planets
+// planets with detailed info
 const mercury = createPlanet(2,textures.mercury,20,.04,
-"Mercury","Closest planet to the Sun");
+"Mercury","Closest planet to the Sun. No atmosphere and extreme temperatures.");
 
 const venus = createPlanet(3,textures.venus,30,.015,
-"Venus","Hottest planet in the solar system");
+"Venus","Hottest planet with thick atmosphere and reverse rotation.");
 
 const earth = createPlanet(3.2,textures.earth,40,.01,
-"Earth","Our home planet with life");
+"Earth","Only planet with life. Contains water and oxygen.");
 
 const mars = createPlanet(2.5,textures.mars,50,.008,
-"Mars","Known as the Red Planet");
+"Mars","Red planet. Evidence of ancient water found.");
 
 const jupiter = createPlanet(6,textures.jupiter,70,.002,
-"Jupiter","Largest planet in the solar system");
+"Jupiter","Largest planet with Great Red Spot storm.");
 
 const saturn = createPlanet(5.5,textures.saturn,90,.001,
-"Saturn","Famous for its beautiful rings");
+"Saturn","Known for its beautiful rings made of ice.");
 
 const uranus = createPlanet(4,textures.uranus,110,.0006,
-"Uranus","Rotates on its side");
+"Uranus","Rotates sideways and is an ice giant.");
 
 const neptune = createPlanet(4,textures.neptune,130,.0004,
-"Neptune","Farthest planet from the Sun");
+"Neptune","Farthest planet with strongest winds.");
 
-// 🪐 SATURN RING
+// SATURN RING
 const ringGeo = new THREE.RingGeometry(7,10,64);
 const ringMat = new THREE.MeshBasicMaterial({
 map:textures.ring,
@@ -167,7 +182,7 @@ const ring = new THREE.Mesh(ringGeo,ringMat);
 ring.rotation.x = Math.PI/2;
 saturn.add(ring);
 
-// 🌙 moons
+// moons
 function createMoon(parent, distance, size, speed){
 const moon = new THREE.Mesh(
 new THREE.SphereGeometry(size,16,16),
@@ -185,18 +200,23 @@ planets.push({mesh:moon,pivot,speed});
 
 createMoon(earth,6,.8,.05);
 createMoon(mars,4,.4,.06);
-createMoon(mars,6,.3,.04);
 createMoon(jupiter,8,1,.03);
-createMoon(jupiter,11,.8,.02);
-createMoon(jupiter,14,.7,.018);
 createMoon(saturn,10,.9,.02);
-createMoon(saturn,13,.7,.018);
-createMoon(uranus,7,.6,.02);
-createMoon(neptune,7,.6,.02);
 
 // speed
 let speed=20;
 slider.oninput=e=>speed=e.target.value;
+
+// popup functions
+function showPopup(name, info){
+popup.style.display="block";
+popupTitle.innerText=name;
+popupText.innerText=info;
+}
+
+function closePopup(){
+popup.style.display="none";
+}
 
 // click detection
 const raycaster = new THREE.Raycaster();
@@ -215,8 +235,7 @@ if(intersects.length > 0){
 const obj = intersects[0].object;
 
 if(obj.userData.name){
-document.getElementById("planetInfo").innerHTML =
-"<b>" + obj.userData.name + "</b><br>" + obj.userData.info;
+showPopup(obj.userData.name, obj.userData.info);
 }
 }
 
