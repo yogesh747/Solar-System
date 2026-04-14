@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Solar System Interactive</title>
+
+<style>
+body{
+margin:0;
+overflow:hidden;
+background:black;
+font-family:Arial;
+}
+
+#ui{
+position:absolute;
+top:10px;
+left:10px;
+color:white;
+background:rgba(0,0,0,.6);
+padding:10px;
+border-radius:10px;
+}
+
+#planetInfo{
+position:absolute;
+bottom:20px;
+left:20px;
+color:white;
+background:rgba(0,0,0,0.7);
+padding:12px;
+border-radius:10px;
+max-width:260px;
+font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">
+Speed
+<input type="range" id="slider" min="1" max="200" value="20">
+</div>
+
+<div id="planetInfo">Click a planet</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+
+// scene
+const scene = new THREE.Scene();
+
+// camera
+const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 100000);
+camera.position.z = 200;
+
+// renderer
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+// controls
+const controls = new THREE.OrbitControls(camera,renderer.domElement);
+
+// lights
+const sunLight = new THREE.PointLight(0xffffff,5,3000);
+scene.add(sunLight);
+scene.add(new THREE.AmbientLight(0xffffff,0.6));
+
+// stars
+const starGeo = new THREE.BufferGeometry();
+const starArray = new Float32Array(10000*3);
+for(let i=0;i<starArray.length;i++){
+starArray[i]=(Math.random()-0.5)*5000;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starArray,3));
+scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff})));
+
+// texture loader
+const loader = new THREE.TextureLoader();
+function loadTex(name){
+return loader.load("textures/" + name);
+}
+
+// textures
+const textures = {
+sun: loadTex("sun.jpg"),
+mercury: loadTex("mercury.jpg"),
+venus: loadTex("venus.jpg"),
+earth: loadTex("earth.jpg"),
+mars: loadTex("mars.jpg"),
+jupiter: loadTex("jupiter.jpg"),
+saturn: loadTex("saturn.jpg"),
+uranus: loadTex("uranus.jpg"),
+neptune: loadTex("neptune.jpg"),
+moon: loadTex("moon.jpg"),
+ring: loadTex("saturn_ring.png")
+};
+
+// sun
+const sun = new THREE.Mesh(
+new THREE.SphereGeometry(12,32,32),
+new THREE.MeshBasicMaterial({map:textures.sun})
+);
+scene.add(sun);
+
+const planets=[];
+
+// create planet
+function createPlanet(size,texture,distance,speed,name,info){
+
+const mesh = new THREE.Mesh(
+new THREE.SphereGeometry(size,32,32),
+new THREE.MeshStandardMaterial({map:texture})
+);
+
+const pivot = new THREE.Object3D();
+scene.add(pivot);
+
+mesh.position.x = distance;
+pivot.add(mesh);
+
+// store info
+mesh.userData = { name, info };
+
+planets.push({mesh,pivot,speed});
+return mesh;
+}
+
+// planets
+const mercury = createPlanet(2,textures.mercury,20,.04,
+"Mercury","Closest planet to the Sun");
+
+const venus = createPlanet(3,textures.venus,30,.015,
+"Venus","Hottest planet in the solar system");
+
+const earth = createPlanet(3.2,textures.earth,40,.01,
+"Earth","Our home planet with life");
+
+const mars = createPlanet(2.5,textures.mars,50,.008,
+"Mars","Known as the Red Planet");
+
+const jupiter = createPlanet(6,textures.jupiter,70,.002,
+"Jupiter","Largest planet in the solar system");
+
+const saturn = createPlanet(5.5,textures.saturn,90,.001,
+"Saturn","Famous for its beautiful rings");
+
+const uranus = createPlanet(4,textures.uranus,110,.0006,
+"Uranus","Rotates on its side");
+
+const neptune = createPlanet(4,textures.neptune,130,.0004,
+"Neptune","Farthest planet from the Sun");
+
+// 🪐 SATURN RING
+const ringGeo = new THREE.RingGeometry(7,10,64);
+const ringMat = new THREE.MeshBasicMaterial({
+map:textures.ring,
+side:THREE.DoubleSide,
+transparent:true
+});
+const ring = new THREE.Mesh(ringGeo,ringMat);
+ring.rotation.x = Math.PI/2;
+saturn.add(ring);
+
+// 🌙 moons
+function createMoon(parent, distance, size, speed){
+const moon = new THREE.Mesh(
+new THREE.SphereGeometry(size,16,16),
+new THREE.MeshStandardMaterial({map:textures.moon})
+);
+
+const pivot = new THREE.Object3D();
+parent.add(pivot);
+
+moon.position.x = distance;
+pivot.add(moon);
+
+planets.push({mesh:moon,pivot,speed});
+}
+
+createMoon(earth,6,.8,.05);
+createMoon(mars,4,.4,.06);
+createMoon(mars,6,.3,.04);
+createMoon(jupiter,8,1,.03);
+createMoon(jupiter,11,.8,.02);
+createMoon(jupiter,14,.7,.018);
+createMoon(saturn,10,.9,.02);
+createMoon(saturn,13,.7,.018);
+createMoon(uranus,7,.6,.02);
+createMoon(neptune,7,.6,.02);
+
+// speed
+let speed=20;
+slider.oninput=e=>speed=e.target.value;
+
+// click detection
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+
+window.addEventListener("click", event => {
+
+mouse.x = (event.clientX / innerWidth) * 2 - 1;
+mouse.y = -(event.clientY / innerHeight) * 2 + 1;
+
+raycaster.setFromCamera(mouse, camera);
+
+const intersects = raycaster.intersectObjects(scene.children, true);
+
+if(intersects.length > 0){
+const obj = intersects[0].object;
+
+if(obj.userData.name){
+document.getElementById("planetInfo").innerHTML =
+"<b>" + obj.userData.name + "</b><br>" + obj.userData.info;
+}
+}
+
+});
+
+// animation
+function animate(){
+requestAnimationFrame(animate);
+
+planets.forEach(p=>{
+p.pivot.rotation.y += p.speed * speed * 0.001;
+});
+
+controls.update();
+renderer.render(scene,camera);
+}
+animate();
+
+// resize
+window.addEventListener("resize",()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+
+</script>
+
+</body>
+</html>
