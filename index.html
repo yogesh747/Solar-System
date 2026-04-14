@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Solar System Popup</title>
+<title>Solar System Mobile Interactive</title>
 
 <style>
 body{
@@ -22,20 +22,33 @@ padding:10px;
 border-radius:10px;
 }
 
-/* 🌟 POPUP STYLE */
+/* 📱 MOBILE FRIENDLY POPUP */
 #popup{
 position:fixed;
 top:50%;
 left:50%;
 transform:translate(-50%,-50%);
-background:rgba(0,0,0,0.9);
+background:rgba(0,0,0,0.95);
 color:white;
 padding:20px;
 border-radius:12px;
-width:300px;
+width:90%;
+max-width:320px;
 display:none;
 z-index:1000;
 box-shadow:0 0 20px rgba(255,255,255,0.3);
+text-align:center;
+}
+
+#popup button{
+width:100%;
+padding:10px;
+font-size:16px;
+margin-top:10px;
+border:none;
+background:red;
+color:white;
+border-radius:5px;
 }
 </style>
 </head>
@@ -47,19 +60,11 @@ Speed
 <input type="range" id="slider" min="1" max="200" value="20">
 </div>
 
-<!-- 🌟 POPUP -->
+<!-- POPUP -->
 <div id="popup">
 <h2 id="popupTitle"></h2>
 <p id="popupText"></p>
-<button onclick="closePopup()" style="
-margin-top:10px;
-padding:6px 12px;
-border:none;
-background:red;
-color:white;
-border-radius:5px;
-cursor:pointer;
-">Close</button>
+<button onclick="closePopup()">Close</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -146,30 +151,30 @@ planets.push({mesh,pivot,speed});
 return mesh;
 }
 
-// planets with detailed info
+// planets
 const mercury = createPlanet(2,textures.mercury,20,.04,
-"Mercury","Closest planet to the Sun. No atmosphere and extreme temperatures.");
+"Mercury","Smallest planet and closest to the Sun. No atmosphere and very hot during day, cold at night");
 
 const venus = createPlanet(3,textures.venus,30,.015,
-"Venus","Hottest planet with thick atmosphere and reverse rotation.");
+"Venus","Hottest planet due to thick atmosphere. Rotates in opposite direction compared to other planets.");
 
 const earth = createPlanet(3.2,textures.earth,40,.01,
-"Earth","Only planet with life. Contains water and oxygen.");
+"Earth","Only planet with life. Has water, oxygen, and suitable temperature for living beings.");
 
 const mars = createPlanet(2.5,textures.mars,50,.008,
-"Mars","Red planet. Evidence of ancient water found.");
+"Mars","Known as the Red Planet. Scientists believe water existed here in the past.");
 
 const jupiter = createPlanet(6,textures.jupiter,70,.002,
-"Jupiter","Largest planet with Great Red Spot storm.");
+"Jupiter","Largest planet in the solar system. Has a huge storm called the Great Red Spot.");
 
 const saturn = createPlanet(5.5,textures.saturn,90,.001,
-"Saturn","Known for its beautiful rings made of ice.");
+"Saturn","Famous for its beautiful rings made of ice and dust particles.");
 
 const uranus = createPlanet(4,textures.uranus,110,.0006,
-"Uranus","Rotates sideways and is an ice giant.");
+"Uranus","Ice giant that rotates sideways. Has a blue-green color due to methane gas.");
 
 const neptune = createPlanet(4,textures.neptune,130,.0004,
-"Neptune","Farthest planet with strongest winds.");
+"Neptune","Farthest planet from the Sun. Known for very strong winds and storms.");
 
 // SATURN RING
 const ringGeo = new THREE.RingGeometry(7,10,64);
@@ -207,7 +212,7 @@ createMoon(saturn,10,.9,.02);
 let speed=20;
 slider.oninput=e=>speed=e.target.value;
 
-// popup functions
+// popup
 function showPopup(name, info){
 popup.style.display="block";
 popupTitle.innerText=name;
@@ -218,17 +223,47 @@ function closePopup(){
 popup.style.display="none";
 }
 
-// click detection
+// interaction
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
 
+let isTouch=false;
+
+// desktop click
 window.addEventListener("click", event => {
+
+if(isTouch){
+isTouch=false;
+return;
+}
 
 mouse.x = (event.clientX / innerWidth) * 2 - 1;
 mouse.y = -(event.clientY / innerHeight) * 2 + 1;
 
 raycaster.setFromCamera(mouse, camera);
+const intersects = raycaster.intersectObjects(scene.children, true);
 
+if(intersects.length > 0){
+const obj = intersects[0].object;
+
+if(obj.userData.name){
+showPopup(obj.userData.name, obj.userData.info);
+}
+}
+
+});
+
+// mobile tap
+window.addEventListener("touchstart", event => {
+
+isTouch = true;
+
+const touch = event.touches[0];
+
+mouse.x = (touch.clientX / innerWidth) * 2 - 1;
+mouse.y = -(touch.clientY / innerHeight) * 2 + 1;
+
+raycaster.setFromCamera(mouse, camera);
 const intersects = raycaster.intersectObjects(scene.children, true);
 
 if(intersects.length > 0){
